@@ -34,8 +34,9 @@ Hora local, con la zona (Madrid). La sonda registra en UTC; convierto al compara
 ## Decisiones semana 7 (Vigía v0.1 en el servidor) · 9/12/2026
 - Acceso del móvil al backend: por **Tailscale**, sin exponer nada a internet. El puerto se publica solo en la IP de Tailscale del servidor mediante `BACKEND_BIND` (por defecto `127.0.0.1`; el valor real vive en las variables del stack de Portainer, fuera del repo).
 - Dentro del contenedor `SERVER_ADDRESS=0.0.0.0`: quien limita el acceso es el `ports:` del compose, no la app.
-- Móvil en la tailnet con clave de autenticación y etiqueta `tag:sonda`, con una ACL que solo le deje llegar al puerto 8080 del servidor; sin cuenta personal en el móvil (previsto en S2, aún no hecho).
+- Móvil en la tailnet con clave de autenticación y etiqueta `tag:sonda`, con una ACL que solo le deje llegar al puerto 8093 del servidor; sin cuenta personal en el móvil (previsto en S2, aún no hecho).
 - El token de sonda sigue pendiente (semanas 9-10); baja la urgencia porque el riesgo queda limitado a los dispositivos de la tailnet.
+- Puerto del host: 8093 (`${BACKEND_BIND:-127.0.0.1}:8093:8080`); el 8080 lo usa zigbee2mqtt. El puerto del contenedor sigue siendo 8080. La URL del móvil usará el 8093.
 - Riesgo anotado: tras reiniciar el servidor, Docker podría arrancar antes de que `tailscale0` tenga su IP y fallar al enlazar el puerto; comprobarlo en el próximo reinicio.
 
 ## Cómo anotar
