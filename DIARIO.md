@@ -25,6 +25,19 @@ Hora local, con la zona (Madrid). La sonda registra en UTC; convierto al compara
 - Qué es un hueco. Si no hay ningún ciclo completo en los últimos 5 min, la causa es SONDA_SIN_DATOS.
 - Dónde vive la hora. Vamos a implementar una regla con la hora que controle si hay datos recientes antes de evaluar el resto de reglas
 
+## Decisiones semanas 5b y 6 (motor y /status)
+- Límite de frescura inclusivo: un ciclo de hace exactamente 5 min cuenta como reciente (`isBefore(limite)`); fijado con los tests de 300 s (no opina) y 301 s (avisa).
+- Prioridad del motor: `ReglaSondaSinDatos` → `ReglaProveedorInternet` → `ReglaSinProblemas` (los problemas primero, "todo bien" al final); si ninguna opina, `INDETERMINADO`. El orden vive solo en `MotorDiagnostico.estandar`.
+- Mutación de `OrderBy` aceptada: quitar `OrderByTimestampUtcAsc` deja los tests en verde porque PostgreSQL lee por el índice de `uk_medicion`. Se mantiene el `OrderBy` (no es un contrato por casualidad) y el orden lo garantiza también `VentanaCiclos.completas` (`TreeMap`).
+- Ventana de lectura de `/status`: 1 h (`VENTANA_LECTURA`), no 5 min; con 5 min un último ciclo de hace 37 min daría "ningún ciclo completo". La frescura sigue decidiendo con sus 5 min.
+
+## Decisiones semana 7 (Vigía v0.1 en el servidor) · 9/12/2026
+- Acceso del móvil al backend: por **Tailscale**, sin exponer nada a internet. El puerto se publica solo en la IP de Tailscale del servidor mediante `BACKEND_BIND` (por defecto `127.0.0.1`; el valor real vive en las variables del stack de Portainer, fuera del repo).
+- Dentro del contenedor `SERVER_ADDRESS=0.0.0.0`: quien limita el acceso es el `ports:` del compose, no la app.
+- Móvil en la tailnet con clave de autenticación y etiqueta `tag:sonda`, con una ACL que solo le deje llegar al puerto 8080 del servidor; sin cuenta personal en el móvil (previsto en S2, aún no hecho).
+- El token de sonda sigue pendiente (semanas 9-10); baja la urgencia porque el riesgo queda limitado a los dispositivos de la tailnet.
+- Riesgo anotado: tras reiniciar el servidor, Docker podría arrancar antes de que `tailscale0` tenga su IP y fallar al enlazar el puerto; comprobarlo en el próximo reinicio.
+
 ## Cómo anotar
 
 - **Fecha y hora** en que lo noto, y desde dónde miro (casa, móvil con datos...).

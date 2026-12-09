@@ -19,5 +19,25 @@ services:
       retries: 5
     security_opt:
       - apparmor=unconfined
+
+  backend:
+    container_name: vigia-backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres            # nombre del SERVICIO, no localhost
+      DB_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SERVER_ADDRESS: 0.0.0.0      # dentro del contenedor
+    ports:
+      - "${BACKEND_BIND:-127.0.0.1}:8080:8080"
+
 volumes:
   vigia-pgdata:
