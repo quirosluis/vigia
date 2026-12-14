@@ -39,6 +39,15 @@ Hora local, con la zona (Madrid). La sonda registra en UTC; convierto al compara
 - Puerto del host: 8093 (`${BACKEND_BIND:-127.0.0.1}:8093:8080`); el 8080 lo usa zigbee2mqtt. El puerto del contenedor sigue siendo 8080. La URL del móvil usará el 8093.
 - Riesgo anotado: tras reiniciar el servidor, Docker podría arrancar antes de que `tailscale0` tenga su IP y fallar al enlazar el puerto; comprobarlo en el próximo reinicio.
 
+## Decisiones semana 7 (continuación) · 10-13/12/2026
+- Política de Tailscale (`grants`): la regla general usa `src: autogroup:member` y no `"*"`, que incluye a los dispositivos etiquetados; `tag:sonda` solo llega a `100.85.7.122` por `tcp:8093`; el bloque `tests` comprueba que acepta el 8093 y deniega 22, 9000 y 9443 (la política no se guarda si fallan).
+- `BACKEND_URL` en `~/.vigia.env` lleva la ruta completa: `http://100.85.7.122:8093/api/heartbeats`. Sin la ruta, la sonda hace `POST` a `/` y el backend responde 404.
+- Reenviar un histórico tras un fallo de envío: parar la sonda, corregir la causa, apartar los `rechazados-*.log` (sufijo `.por-404`) y rebobinar `datos/estado-envio.txt` a una marca anterior. Los `mediciones-*.log` originales no se tocan y el backend ignora los duplicados (`ON CONFLICT DO NOTHING`).
+- Pendiente de corregir: `EnviadorLotes` debe tratar 404, 401, 403 y 405 como `REINTENTAR`; solo el 400 es `RECHAZADO`. El 10/12 un 404 por la URL incompleta marcó todo el histórico como rechazado y adelantó el estado.
+- Avisador (`AvisadorEstado`, 13/12): avisa tras 2 observaciones seguidas de la misma causa; compara la **causa**, no la evidencia (cambia cada minuto); cualquier causa distinta de `SIN_PROBLEMAS` es un aviso (incluidas `INDETERMINADO` y `SONDA_SIN_DATOS`); la recuperación solo avisa si antes se avisó de algo; arrancar en `SIN_PROBLEMAS` no avisa.
+- Workaround de AppArmor (desde el 26/11, sigue): PostgreSQL con `user: "999:999"` y `security_opt: apparmor=unconfined` en el compose, hasta que salga el parche del kernel o de Docker; comprobado el 9/12 que todavía no hay (`apt list --upgradable` solo con `bluez` y `libdrm`). Pasos para quitarlo en la documentación del proyecto.
+- Puesta al día del 10/12: ≈ 259.000 filas (del 12/11 al 29/11) en 2-3 minutos, unas 50 veces más rápido que por el túnel SSH.
+
 ## Cómo anotar
 
 - **Fecha y hora** en que lo noto, y desde dónde miro (casa, móvil con datos...).
@@ -68,3 +77,5 @@ Hora local, con la zona (Madrid). La sonda registra en UTC; convierto al compara
 | 17:02:48Z, 19:02:48 | informamos DB errónea | Nos retorna error: FATAL: database "vigiaaa" does not exist |
 | 19:11:48Z, 21:11:48 | desconecté el cargador | Indicador de carga a 0 |
 | 19:11:48Z, 21:11:48 | desconecté el cargador | Indicador de carga a 0 |
+| 18:03Z, 19:03 (10/12) | desde el móvil de la sonda, `curl` al backend (8093) y al Portainer del servidor (9000) | El 8093 responde y el 9000 da timeout, porque la ACL de Tailscale cierra todo lo demás. Resultado: así fue |
+| 18:28Z, 19:28 (10/12) | reinicié el móvil con Tailscale y el backend en el servidor | Arranca solo, una sola sonda y vuelve a enviar. Resultado: hueco de ≈ 1 min 45 s, una sola sonda, datos de nuevo en la base a las 18:30Z |

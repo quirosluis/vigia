@@ -9,3 +9,7 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: update   # DEUDA: sustituir por Flyway
+
+vigia:
+  sitio: ${VIGIA_SITIO:casa}
+  sonda: ${VIGIA_SONDA:movil-oneplus}
