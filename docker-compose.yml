@@ -38,6 +38,7 @@ services:
       SERVER_ADDRESS: 0.0.0.0      # dentro del contenedor
       VIGIA_SITIO: ${VIGIA_SITIO:-casa}
       VIGIA_SONDA: ${VIGIA_SONDA:-movil-oneplus}
+      NTFY_TOPIC: ${NTFY_TOPIC:-}
     ports:
       - "${BACKEND_BIND:-127.0.0.1}:8093:8080"
 

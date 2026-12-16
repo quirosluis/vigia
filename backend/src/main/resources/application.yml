@@ -13,3 +13,6 @@ spring:
 vigia:
   sitio: ${VIGIA_SITIO:casa}
   sonda: ${VIGIA_SONDA:movil-oneplus}
+  ntfy:
+    url: ${NTFY_URL:https://ntfy.sh}
+    topic: ${NTFY_TOPIC:}
